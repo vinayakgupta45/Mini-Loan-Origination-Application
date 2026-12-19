@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | Mini Loan Origination'">Mini Loan Origination</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+<aside th:fragment="sidebar(activePage)" id="sidebarNav" class="sidebar" aria-label="Primary Navigation">
+    <div class="sidebar-brand">
+        <h1>Loan Origination</h1>
+        <p>Mini LOS &bull; MySQL JDBC</p>
+    </div>
+    <ul class="nav-list">
+        <li><a th:href="@{/dashboard}" class="nav-link" th:classappend="${activePage == 'dashboard'} ? ' active' : ''">Dashboard</a></li>
+        <li><a th:href="@{/customers}" class="nav-link" th:classappend="${activePage == 'customers'} ? ' active' : ''">Customers</a></li>
+        <li><a th:href="@{/applications/new}" class="nav-link" th:classappend="${activePage == 'new-application'} ? ' active' : ''">New Loan Application</a></li>
+        <li><a th:href="@{/applications}" class="nav-link" th:classappend="${activePage == 'applications'} ? ' active' : ''">Loan Applications</a></li>
+        <li><a th:href="@{/reviewer}" class="nav-link" th:classappend="${activePage == 'reviewer'} ? ' active' : ''">Reviewer Queue</a></li>
+        <li><a th:href="@{/disbursements}" class="nav-link" th:classappend="${activePage == 'disbursements'} ? ' active' : ''">Disbursements</a></li>
+        <li><a th:href="@{/reports}" class="nav-link" th:classappend="${activePage == 'reports'} ? ' active' : ''">SQL Reports</a></li>
+        <li><a th:href="@{/utilities}" class="nav-link" th:classappend="${activePage == 'utilities'} ? ' active' : ''">Utilities &amp; Core Push</a></li>
+    </ul>
+</aside>
+
+<header th:fragment="topbar(heading)" class="topbar">
+    <h2 class="topbar-title" th:text="${heading}">Dashboard</h2>
+    <button id="sidebarToggle" type="button" class="menu-toggle" aria-expanded="false" aria-controls="sidebarNav">
+        Menu
+    </button>
+</header>
+
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success" role="alert" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" role="alert" th:text="${errorMessage}"></div>
+</div>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/app.js}" defer></script>
+</th:block>
+
+</body>
+</html>

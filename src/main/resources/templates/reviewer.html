@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reviewer Queue')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Credit Reviewer Queue (UNDER_REVIEW)')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Pending Applications for Review</h3>
+                    <span class="muted">Approval moves UNDER_REVIEW &rarr; APPROVED. Rejection requires a reason and moves to REJECTED.</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(pendingReviews)}" class="muted">
+                    No applications are currently waiting in UNDER_REVIEW status.
+                </div>
+
+                <div th:each="dto : ${pendingReviews}" class="card" style="background: #f9fbfd; margin-bottom: 1rem;">
+                    <div class="card-header">
+                        <div>
+                            <strong th:text="${dto.application.applicationNumber}">APP-001</strong>
+                            <span class="badge badge-UNDER_REVIEW" style="margin-left: 0.4rem;">UNDER_REVIEW</span>
+                            <span th:if="${dto.overdue}" class="badge badge-YES" style="margin-left: 0.3rem;"
+                                  th:text="${'OVERDUE (' + dto.daysPending + ' days)'}">OVERDUE</span>
+                        </div>
+                        <a th:href="@{/applications/{id}(id=${dto.application.applicationId})}" class="btn btn-secondary btn-sm">Full Details</a>
+                    </div>
+
+                    <div class="detail-grid" style="margin-bottom: 1rem;">
+                        <div>
+                            <div class="detail-item-label">Customer</div>
+                            <div class="detail-item-value" th:text="${dto.customer.customerName + ' (' + dto.customer.mobileNumber + ')'}">Customer</div>
+                        </div>
+                        <div>
+                            <div class="detail-item-label">Product / Amount</div>
+                            <div class="detail-item-value" th:text="${dto.application.product + ' | Rs. ' + dto.application.requestedAmount}">PERSONAL</div>
+                        </div>
+                        <div>
+                            <div class="detail-item-label">Tenure / EMI</div>
+                            <div class="detail-item-value" th:text="${dto.application.tenureMonths + ' m | Rs. ' + dto.application.proposedEmi}">36 m</div>
+                        </div>
+                        <div>
+                            <div class="detail-item-label">FOIR / Days Pending</div>
+                            <div class="detail-item-value" th:text="${dto.application.foirPercentage + '% | ' + dto.daysPending + ' day(s)'}">25%</div>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/reviewer/{id}/decision(id=${dto.application.applicationId})}"
+                          method="post" class="review-decision-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label th:for="${'revCode-' + dto.application.applicationId}">Reviewer Code</label>
+                                <input th:id="${'revCode-' + dto.application.applicationId}"
+                                       name="reviewerCode" type="text" required placeholder="e.g., REV001">
+                            </div>
+                            <div class="form-group">
+                                <label th:for="${'revReason-' + dto.application.applicationId}">Decision Reason (Mandatory for Reject)</label>
+                                <input th:id="${'revReason-' + dto.application.applicationId}"
+                                       name="reason" type="text" placeholder="Enter approval remarks or mandatory rejection reason">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" name="decision" value="APPROVE" class="btn btn-success btn-sm">Approve</button>
+                            <button type="submit" name="decision" value="REJECT" class="btn btn-danger btn-sm">Reject</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

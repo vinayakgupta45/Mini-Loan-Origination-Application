@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Utilities & Core Banking')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Batch Utilities & Core Banking Push')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Pending Under Review</div>
+                    <div class="stat-value" th:text="${pendingCount != null ? pendingCount : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Overdue (&gt;2 Days)</div>
+                    <div class="stat-value" th:text="${overdueCount != null ? overdueCount : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">System Alerts</div>
+                    <div class="stat-value" th:text="${#lists.size(alerts)}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Core Push Pending/Retry</div>
+                    <div class="stat-value" th:text="${#lists.size(coreCandidates)}">0</div>
+                </div>
+            </div>
+
+            <!-- Action Cards -->
+            <div class="form-grid" style="margin-bottom: 1.25rem;">
+                <section class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <h3 class="card-title">Overdue Review Utility</h3>
+                    </div>
+                    <p class="muted" style="margin-top: 0;">
+                        Checks applications in <code>UNDER_REVIEW</code> for more than 2 calendar days,
+                        creates <code>REVIEW_OVERDUE</code> alerts without duplicates, and exports a CSV with <code>OverdueFlag</code>.
+                    </p>
+                    <form th:action="@{/utilities/overdue/run}" method="post">
+                        <button type="submit" class="btn btn-primary">Run Overdue Utility Now</button>
+                    </form>
+                </section>
+
+                <section class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <h3 class="card-title">Core Banking Data Push</h3>
+                    </div>
+                    <p class="muted" style="margin-top: 0;">
+                        Pushes <code>DISBURSED</code> applications (customer + disbursement details) into <code>NG_CORE_BANKING</code>,
+                        retries failed attempts, prevents duplicates, and moves pushed applications to <code>EXIT</code>.
+                    </p>
+                    <form th:action="@{/utilities/core-banking/push}" method="post">
+                        <button type="submit" class="btn btn-success">Run Core Banking Push</button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Overdue Utility Runs -->
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Overdue Utility Run History</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Run ID</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Pending Checked</th>
+                            <th scope="col">New Alerts</th>
+                            <th scope="col">Started At</th>
+                            <th scope="col">Summary</th>
+                            <th scope="col">CSV Export</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(overdueRuns)}">
+                            <td colspan="7" class="muted">No Overdue Utility runs recorded yet.</td>
+                        </tr>
+                        <tr th:each="run : ${overdueRuns}">
+                            <td th:text="${run.runId}">1</td>
+                            <td><span class="badge" th:classappend="' badge-' + ${run.runStatus}" th:text="${run.runStatus}">SUCCESS</span></td>
+                            <td th:text="${run.recordsProcessed}">0</td>
+                            <td th:text="${run.recordsSucceeded}">0</td>
+                            <td th:text="${run.startedAt != null ? #temporals.format(run.startedAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                            <td th:text="${run.summary}">-</td>
+                            <td>
+                                <a th:if="${run.outputFilePath != null}"
+                                   th:href="@{/utilities/overdue/export/{runId}(runId=${run.runId})}"
+                                   class="btn btn-secondary btn-sm">Download CSV</a>
+                                <span th:if="${run.outputFilePath == null}" class="muted">-</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- System Alerts -->
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">System Alerts (SYSTEM_ALERTS)</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Alert ID</th>
+                            <th scope="col">App ID</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Severity</th>
+                            <th scope="col">Message</th>
+                            <th scope="col">Created At</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(alerts)}">
+                            <td colspan="6" class="muted">No system alerts recorded.</td>
+                        </tr>
+                        <tr th:each="a : ${alerts}">
+                            <td th:text="${a.alertId}">1</td>
+                            <td th:text="${a.applicationId}">1</td>
+                            <td th:text="${a.alertType}">REVIEW_OVERDUE</td>
+                            <td><span class="badge" th:classappend="' badge-' + ${a.severity}" th:text="${a.severity}">HIGH</span></td>
+                            <td th:text="${a.message}">Message</td>
+                            <td th:text="${a.createdAt != null ? #temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Core Banking Push Runs & Records -->
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Core Banking Push Run History &amp; Records (NG_CORE_BANKING)</h3>
+                </div>
+                <div class="table-wrap" style="margin-bottom: 1rem;">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Run ID</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Processed</th>
+                            <th scope="col">Moved to EXIT</th>
+                            <th scope="col">Failed</th>
+                            <th scope="col">Started At</th>
+                            <th scope="col">Summary</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(coreRuns)}">
+                            <td colspan="7" class="muted">No Core Banking push runs recorded yet.</td>
+                        </tr>
+                        <tr th:each="run : ${coreRuns}">
+                            <td th:text="${run.runId}">1</td>
+                            <td><span class="badge" th:classappend="' badge-' + ${run.runStatus}" th:text="${run.runStatus}">SUCCESS</span></td>
+                            <td th:text="${run.recordsProcessed}">0</td>
+                            <td th:text="${run.recordsSucceeded}">0</td>
+                            <td th:text="${run.recordsFailed}">0</td>
+                            <td th:text="${run.startedAt != null ? #temporals.format(run.startedAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                            <td th:text="${run.summary}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Core ID</th>
+                            <th scope="col">App Number</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Loan A/C No</th>
+                            <th scope="col">Disb Ref</th>
+                            <th scope="col">Disbursed (Rs.)</th>
+                            <th scope="col">Push Status</th>
+                            <th scope="col">Retries</th>
+                            <th scope="col">Synced At</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(coreRecords)}">
+                            <td colspan="9" class="muted">No Core Banking records synced yet.</td>
+                        </tr>
+                        <tr th:each="rec : ${coreRecords}">
+                            <td th:text="${rec.coreRecordId}">1</td>
+                            <td th:text="${rec.applicationNumber}">APP-001</td>
+                            <td th:text="${rec.customerName + ' (' + rec.mobileNumber + ')'}">Name</td>
+                            <td th:text="${rec.loanAccountNumber}">LN-001</td>
+                            <td th:text="${rec.disbursementReference}">DISB-001</td>
+                            <td th:text="${rec.disbursedAmount}">200000.00</td>
+                            <td><span class="badge" th:classappend="' badge-' + ${rec.pushStatus}" th:text="${rec.pushStatus}">SUCCESS</span></td>
+                            <td th:text="${rec.retryCount}">1</td>
+                            <td th:text="${rec.syncedAt != null ? #temporals.format(rec.syncedAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

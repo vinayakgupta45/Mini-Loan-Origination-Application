@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Loan Applications')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Loan Applications')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Filter &amp; Search Applications</h3>
+                    <a th:href="@{/applications/new}" class="btn btn-primary btn-sm">+ New Loan Application</a>
+                </div>
+
+                <div class="tab-bar" role="navigation" aria-label="Status Filter">
+                    <a th:href="@{/applications(status='ALL', product=${selectedProduct})}"
+                       class="tab-link" th:classappend="${selectedStatus == 'ALL'} ? ' active' : ''">All</a>
+                    <a th:each="st : ${statuses}"
+                       th:href="@{/applications(status=${st.name()}, product=${selectedProduct})}"
+                       class="tab-link" th:classappend="${selectedStatus == st.name()} ? ' active' : ''"
+                       th:text="${st.name()}">DRAFT</a>
+                </div>
+
+                <form th:action="@{/applications}" method="get" class="inline-form" style="margin-bottom: 1rem;">
+                    <input type="hidden" name="status" th:value="${selectedStatus}">
+                    <div class="form-group">
+                        <label for="productFilter">Product</label>
+                        <select id="productFilter" name="product">
+                            <option value="ALL" th:selected="${selectedProduct == 'ALL'}">ALL</option>
+                            <option th:each="p : ${products}" th:value="${p.name()}" th:selected="${selectedProduct == p.name()}" th:text="${p.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="min-width: 220px;">
+                        <label for="appNumberSearch">Application Number</label>
+                        <input id="appNumberSearch" name="appNumber" type="text" th:value="${appNumber}" placeholder="e.g., APP-20261218-100001">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Apply</button>
+                    <a th:href="@{/applications}" class="btn btn-secondary">Reset</a>
+                </form>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">App Number</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Product</th>
+                            <th scope="col">Amount (Rs.)</th>
+                            <th scope="col">Tenure</th>
+                            <th scope="col">Rate</th>
+                            <th scope="col">EMI (Rs.)</th>
+                            <th scope="col">FOIR</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(applications)}">
+                            <td colspan="11" class="muted">No loan applications match the current filters.</td>
+                        </tr>
+                        <tr th:each="app : ${applications}">
+                            <td th:text="${app.applicationId}">1</td>
+                            <td th:text="${app.applicationNumber}">APP-001</td>
+                            <td th:text="${customerNames[app.customerId] != null ? customerNames[app.customerId] : ('Customer #' + app.customerId)}">Name</td>
+                            <td th:text="${app.product}">PERSONAL</td>
+                            <td th:text="${app.requestedAmount}">200000.00</td>
+                            <td th:text="${app.tenureMonths + ' m'}">36 m</td>
+                            <td th:text="${app.annualInterestRate + '%'}">12.00%</td>
+                            <td th:text="${app.proposedEmi != null ? app.proposedEmi : '-'}">-</td>
+                            <td th:text="${app.foirPercentage != null ? app.foirPercentage + '%' : '-'}">-</td>
+                            <td>
+                                <span class="badge" th:classappend="' badge-' + ${app.applicationStatus}" th:text="${app.applicationStatus}">DRAFT</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/applications/{id}(id=${app.applicationId})}" class="btn btn-secondary btn-sm">View</a>
+                                <a th:href="@{/applications/{id}/form(id=${app.applicationId})}" class="btn btn-secondary btn-sm">TXT Form</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('New Loan Application')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Create Loan Application (DRAFT)')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div id="ruleHintPERSONAL" class="alert alert-info">
+                <strong>PERSONAL Loan Rules:</strong>
+                Amount: Rs. <span th:text="${personalRule.minAmount}">50000</span> - Rs. <span th:text="${personalRule.maxAmount}">500000</span> |
+                Tenure: <span th:text="${personalRule.minTenureMonths}">12</span> - <span th:text="${personalRule.maxTenureMonths}">60</span> months |
+                Min Net Income: Rs. <span th:text="${personalRule.minMonthlyNetIncome}">20000</span> |
+                Interest Rate: <span th:text="${personalRule.annualInterestRate}">12.00</span>% p.a.
+            </div>
+            <div id="ruleHintEDUCATION" class="alert alert-info" style="display:none;">
+                <strong>EDUCATION Loan Rules:</strong>
+                Amount: Rs. <span th:text="${educationRule.minAmount}">100000</span> - Rs. <span th:text="${educationRule.maxAmount}">1000000</span> |
+                Tenure: <span th:text="${educationRule.minTenureMonths}">12</span> - <span th:text="${educationRule.maxTenureMonths}">84</span> months |
+                Min Net Income: Rs. <span th:text="${educationRule.minMonthlyNetIncome}">15000</span> |
+                Interest Rate: <span th:text="${educationRule.annualInterestRate}">10.00</span>% p.a.
+            </div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Loan Application Details</h3>
+                    <span class="muted">Saves as DRAFT. Only 1 active application (DRAFT / UNDER_REVIEW / APPROVED) per customer per product is allowed.</span>
+                </div>
+
+                <form th:action="@{/applications}" method="post">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="customerSelect">Customer</label>
+                            <select id="customerSelect" name="customerId" required>
+                                <option value="">-- Select Customer --</option>
+                                <option th:each="c : ${customers}"
+                                        th:value="${c.customerId}"
+                                        th:selected="${(formCustomerId != null and formCustomerId == '' + c.customerId) or (selectedCustomerId != null and selectedCustomerId == c.customerId)}"
+                                        th:text="${c.customerId + ' - ' + c.customerName + ' (' + c.mobileNumber + ')'}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="productSelect">Loan Product</label>
+                            <select id="productSelect" name="product" required>
+                                <option th:each="p : ${products}"
+                                        th:value="${p}"
+                                        th:selected="${formProduct == p.name()}"
+                                        th:text="${p}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="branchCode">Branch Code</label>
+                            <input id="branchCode" name="branchCode" type="text" required
+                                   th:value="${formBranchCode != null ? formBranchCode : 'BR001'}" placeholder="e.g., BR001">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="branchName">Branch Name</label>
+                            <input id="branchName" name="branchName" type="text" required
+                                   th:value="${formBranchName != null ? formBranchName : 'Main Branch'}" placeholder="e.g., New Delhi Main Branch">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="requestedAmount">Requested Loan Amount (Rs.)</label>
+                            <input id="requestedAmount" name="requestedAmount" type="number" step="0.01" min="1" required
+                                   th:value="${formRequestedAmount}" placeholder="e.g., 200000">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tenureMonths">Tenure (Months)</label>
+                            <input id="tenureMonths" name="tenureMonths" type="number" min="1" required
+                                   th:value="${formTenureMonths}" placeholder="e.g., 36">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="monthlyNetIncome">Monthly Net Income (Rs.)</label>
+                            <input id="monthlyNetIncome" name="monthlyNetIncome" type="number" step="0.01" min="1" required
+                                   th:value="${formMonthlyNetIncome}" placeholder="e.g., 50000">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="existingMonthlyObligations">Existing Monthly Obligations (Rs.)</label>
+                            <input id="existingMonthlyObligations" name="existingMonthlyObligations" type="number" step="0.01" min="0" required
+                                   th:value="${formExistingObligations != null ? formExistingObligations : '0'}" placeholder="e.g., 5000">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Create DRAFT Application</button>
+                        <a th:href="@{/applications}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,6 +1,8 @@
-# Mini Loan Origination Application (Part 1 & Part 2)
+# Mini Loan Origination Application (Console + Spring Boot Web UI)
 
-A beginner-friendly, layered Java 17 + JDBC + MySQL console application modeled on the Newgen Java & SQL campus assignment.
+A beginner-friendly, layered Java 17 + JDBC + MySQL + Spring Boot + Thymeleaf application modeled on the Newgen Java & SQL campus assignment.
+
+Both interfaces share the **exact same backend services, DAOs, models, validations, and MySQL database (`mini_loan_db`)**.
 
 ## 1. Prerequisites
 - **Java JDK 17+** (`java -version`)
@@ -39,7 +41,7 @@ Credentials are **never** hardcoded in Java source code or committed to Git. Con
 ```powershell
 mvn clean test
 ```
-See [TEST_CASES.md](TEST_CASES.md) for all unit and integration test cases.
+Runs unit tests (`FinancialCalculatorTest`, `EligibilityServiceTest`), Part 2 database integration tests (`Part2IntegrationTest`), and Spring Boot MockMvc web tests (`WebLayerIntegrationTest`). See [TEST_CASES.md](TEST_CASES.md).
 
 ## 5. Verify JDBC Connectivity
 ```powershell
@@ -50,26 +52,28 @@ Expected output:
 Database connected successfully! (Schema: mini_loan_db)
 ```
 
-## 6. Run the Application
+## 6. Run the Web Application (Spring Boot + Thymeleaf)
+Start the web server:
+```powershell
+mvn spring-boot:run
+```
+Open in your browser:
+- **Web Application URL:** `http://localhost:8080`
+- Entry point: `com.loanorigination.web.LoanWebApplication`
+
+### Web Pages Available
+- **Dashboard (`/dashboard`):** Live counts by status (`DRAFT`, `UNDER_REVIEW`, `APPROVED`, `DISBURSED`, `EXIT`, `REJECTED`), total customers, overdue review count, total disbursed amount, and recent applications.
+- **Customers (`/customers`):** Register new customers and search by ID, name, or mobile number.
+- **New Loan Application (`/applications/new`):** Create a `DRAFT` `PERSONAL` or `EDUCATION` application with product limit & rate hints.
+- **Loan Applications (`/applications`):** List all applications with status filters, product filter, and application number search.
+- **Application Details (`/applications/{id}`):** View customer & loan details, EMI & FOIR results, eligibility reasons, edit financial details (only while `DRAFT`), submit `DRAFT` application, download TXT application form, and view `APPLICATION_HISTORY`.
+- **Reviewer Queue (`/reviewer`):** View `UNDER_REVIEW` applications and approve or reject (mandatory rejection reason).
+- **Disbursements (`/disbursements`):** Disburse full approved amount for `APPROVED` loans and view completed disbursements.
+- **SQL Reports (`/reports`):** View all 6 reports (Application Register, Product Pipeline, Daily/Monthly/Quarterly Disbursements, Overdue Reviews, Customers Without Disbursement, Repeat Applicants).
+- **Utilities & Core Push (`/utilities`):** Run Overdue Review Utility (and download exported CSV), inspect `SYSTEM_ALERTS` & `UTILITY_RUN`, and run Core Banking Data Push (`DISBURSED` → `EXIT`).
+
+## 7. Run the Console Application (Still Supported)
 ```powershell
 mvn -q exec:java
 ```
-The entry point is `com.loanorigination.Main`. On startup it verifies MySQL connectivity, starts the `ScheduledExecutorService` background overdue-review monitor, and opens the 14-option console menu:
-
-### Part 1 Menu Options
-1. **Add Customer** — Validates name, non-future DOB, and unique 10-digit mobile.
-2. **Search Customer** — Search by ID, name, mobile, or list all.
-3. **Create Loan Application** — Creates a `DRAFT` `PERSONAL` or `EDUCATION` loan (enforces 1 active app per customer per product).
-4. **View Loan Applications** — View all or search by ID, number, customer ID, status, or product.
-5. **Edit DRAFT Application** — Updates financial details while status is `DRAFT`.
-6. **Submit Loan Application** — Calculates `BigDecimal` EMI & FOIR, evaluates all rules, moves to `UNDER_REVIEW` or `REJECTED`, and logs history.
-7. **View Application History** — Shows chronological audit trail from `APPLICATION_HISTORY`.
-
-### Part 2 Menu Options
-8. **Reviewer Approval/Rejection** — Lists `UNDER_REVIEW` applications, allows approval (`APPROVED`) or rejection (`REJECTED`, mandatory reason), saves reviewer code/date/reason, and logs history.
-9. **Disburse Approved Loan** — Disburses full approved amount for `APPROVED` loans inside a JDBC transaction, generates a unique `DISB-*` reference, prevents duplicates, and moves status to `DISBURSED`.
-10. **Generate Application Form** — Exports a formatted `.txt` form under `generated-forms/`.
-11. **Run Overdue Utility** — Runs overdue detection (>2 calendar days in `UNDER_REVIEW`), raises `REVIEW_OVERDUE` alerts without duplicates, exports `exports/pending_reviews_*.csv` with `OverdueFlag`, and logs `UTILITY_RUN`.
-12. **Run Core Banking Data Push** — Pushes `DISBURSED` customer & disbursement details to `NG_CORE_BANKING`, supports retries after failures, prevents duplicates, and moves pushed applications to `EXIT`.
-13. **View SQL Reports** — Runs the 6 reports (Application Register, Product Pipeline, Daily/Monthly/Quarterly Disbursements, Overdue Reviews, Customers Without Disbursement, Repeat Applicants).
-14. **Exit** — Stops the background scheduler and exits cleanly.
+Entry point: `com.loanorigination.Main` (14-option console menu).

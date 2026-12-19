@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('SQL Reports')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('SQL Reports')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Select Report</h3>
+                </div>
+                <div class="tab-bar" role="navigation" aria-label="SQL Reports">
+                    <a th:href="@{/reports(type='register')}" class="tab-link" th:classappend="${reportType == 'register'} ? ' active' : ''">1. Application Register</a>
+                    <a th:href="@{/reports(type='pipeline')}" class="tab-link" th:classappend="${reportType == 'pipeline'} ? ' active' : ''">2. Product Pipeline</a>
+                    <a th:href="@{/reports(type='disbursement-daily')}" class="tab-link" th:classappend="${reportType == 'disbursement-daily'} ? ' active' : ''">3a. Daily Disbursements</a>
+                    <a th:href="@{/reports(type='disbursement-monthly')}" class="tab-link" th:classappend="${reportType == 'disbursement-monthly'} ? ' active' : ''">3b. Monthly Disbursements</a>
+                    <a th:href="@{/reports(type='disbursement-quarterly')}" class="tab-link" th:classappend="${reportType == 'disbursement-quarterly'} ? ' active' : ''">3c. Quarterly Disbursements</a>
+                    <a th:href="@{/reports(type='overdue')}" class="tab-link" th:classappend="${reportType == 'overdue'} ? ' active' : ''">4. Overdue Reviews</a>
+                    <a th:href="@{/reports(type='no-disbursement')}" class="tab-link" th:classappend="${reportType == 'no-disbursement'} ? ' active' : ''">5. Customers Without Disbursement</a>
+                    <a th:href="@{/reports(type='repeat')}" class="tab-link" th:classappend="${reportType == 'repeat'} ? ' active' : ''">6. Repeat Applicants</a>
+                </div>
+
+                <h4 class="card-title" style="margin-bottom: 0.75rem;" th:text="${reportTable.title}">Report Title</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col" th:each="header : ${reportTable.headers}" th:text="${header}">Column</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(reportTable.rows)}">
+                            <td th:colspan="${#lists.size(reportTable.headers) > 0 ? #lists.size(reportTable.headers) : 1}" class="muted">
+                                No records found for this report.
+                            </td>
+                        </tr>
+                        <tr th:each="row : ${reportTable.rows}">
+                            <td th:each="cell : ${row}" th:text="${cell}">Value</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

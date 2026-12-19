@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Disbursements')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Loan Disbursement')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Approved Loans Ready for Disbursement</h3>
+                    <span class="muted">Disburses full approved amount inside a JDBC transaction (APPROVED &rarr; DISBURSED).</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(approvedApplications)}" class="muted">
+                    No applications are currently in APPROVED status.
+                </div>
+
+                <div th:each="app : ${approvedApplications}" class="card" style="background: #f9fbfd; margin-bottom: 1rem;">
+                    <div class="card-header">
+                        <div>
+                            <strong th:text="${app.applicationNumber}">APP-001</strong>
+                            <span class="badge badge-APPROVED" style="margin-left: 0.4rem;">APPROVED</span>
+                        </div>
+                        <a th:href="@{/applications/{id}(id=${app.applicationId})}" class="btn btn-secondary btn-sm">View Details</a>
+                    </div>
+
+                    <div class="detail-grid" style="margin-bottom: 1rem;">
+                        <div>
+                            <div class="detail-item-label">Customer</div>
+                            <div class="detail-item-value" th:text="${customerNames[app.customerId] != null ? customerNames[app.customerId] : ('Customer #' + app.customerId)}">Name</div>
+                        </div>
+                        <div>
+                            <div class="detail-item-label">Product / Tenure</div>
+                            <div class="detail-item-value" th:text="${app.product + ' | ' + app.tenureMonths + ' months'}">PERSONAL</div>
+                        </div>
+                        <div>
+                            <div class="detail-item-label">Full Approved Amount</div>
+                            <div class="detail-item-value" th:text="${'Rs. ' + app.requestedAmount}">Rs. 200000.00</div>
+                        </div>
+                        <div>
+                            <div class="detail-item-label">Approved By</div>
+                            <div class="detail-item-value" th:text="${app.reviewerCode != null ? app.reviewerCode : '-'}">REV001</div>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/disbursements/{appId}(appId=${app.applicationId})}" method="post">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label th:for="${'acc-' + app.applicationId}">Beneficiary Account Number</label>
+                                <input th:id="${'acc-' + app.applicationId}" name="accountNumber" type="text" required placeholder="e.g., 123456789012">
+                            </div>
+                            <div class="form-group">
+                                <label th:for="${'ifsc-' + app.applicationId}">IFSC Code</label>
+                                <input th:id="${'ifsc-' + app.applicationId}" name="ifscCode" type="text" required placeholder="e.g., SBIN0001234">
+                            </div>
+                            <div class="form-group">
+                                <label th:for="${'by-' + app.applicationId}">Disbursed By</label>
+                                <input th:id="${'by-' + app.applicationId}" name="disbursedBy" type="text" value="WEB_USER">
+                            </div>
+                            <div class="form-group">
+                                <label th:for="${'rem-' + app.applicationId}">Remarks</label>
+                                <input th:id="${'rem-' + app.applicationId}" name="remarks" type="text" placeholder="Optional transfer remarks">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success btn-sm">Disburse Full Amount</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Completed Disbursements</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Disb ID</th>
+                            <th scope="col">Reference</th>
+                            <th scope="col">App ID</th>
+                            <th scope="col">Amount (Rs.)</th>
+                            <th scope="col">Account / IFSC</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Disbursed By</th>
+                            <th scope="col">Disbursed Date</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(disbursements)}">
+                            <td colspan="9" class="muted">No disbursements recorded yet.</td>
+                        </tr>
+                        <tr th:each="d : ${disbursements}">
+                            <td th:text="${d.disbursementId}">1</td>
+                            <td th:text="${d.disbursementReference}">DISB-001</td>
+                            <td th:text="${d.applicationId}">1</td>
+                            <td th:text="${d.disbursedAmount}">200000.00</td>
+                            <td th:text="${d.accountNumber + ' / ' + d.ifscCode}">123 / IFSC</td>
+                            <td><span class="badge badge-DISBURSED" th:text="${d.disbursementStatus}">DISBURSED</span></td>
+                            <td th:text="${d.disbursedBy != null ? d.disbursedBy : '-'}">WEB_USER</td>
+                            <td th:text="${d.disbursedDate != null ? #temporals.format(d.disbursedDate, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                            <td>
+                                <a th:href="@{/applications/{id}(id=${d.applicationId})}" class="btn btn-secondary btn-sm">View App</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

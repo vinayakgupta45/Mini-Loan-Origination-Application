@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Operations Dashboard')}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="stats-grid" aria-label="Application Statistics">
+                <div class="stat-card">
+                    <div class="stat-label">Total Customers</div>
+                    <div class="stat-value" th:text="${totalCustomers != null ? totalCustomers : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Applications</div>
+                    <div class="stat-value" th:text="${totalApplications != null ? totalApplications : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Draft</div>
+                    <div class="stat-value" th:text="${statusCounts != null ? statusCounts[T(com.loanorigination.model.ApplicationStatus).DRAFT] : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Under Review</div>
+                    <div class="stat-value" th:text="${statusCounts != null ? statusCounts[T(com.loanorigination.model.ApplicationStatus).UNDER_REVIEW] : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Approved</div>
+                    <div class="stat-value" th:text="${statusCounts != null ? statusCounts[T(com.loanorigination.model.ApplicationStatus).APPROVED] : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Disbursed</div>
+                    <div class="stat-value" th:text="${statusCounts != null ? statusCounts[T(com.loanorigination.model.ApplicationStatus).DISBURSED] : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Exit (Core Synced)</div>
+                    <div class="stat-value" th:text="${statusCounts != null ? statusCounts[T(com.loanorigination.model.ApplicationStatus).EXIT] : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Rejected</div>
+                    <div class="stat-value" th:text="${statusCounts != null ? statusCounts[T(com.loanorigination.model.ApplicationStatus).REJECTED] : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Overdue Reviews (&gt;2d)</div>
+                    <div class="stat-value" th:text="${overdueCount != null ? overdueCount : 0}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Disbursed (Rs.)</div>
+                    <div class="stat-value" th:text="${totalDisbursedAmount != null ? totalDisbursedAmount : '0.00'}">0.00</div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Recent Loan Applications</h3>
+                    <div class="form-actions" style="margin-top:0">
+                        <a th:href="@{/customers}" class="btn btn-secondary btn-sm">Add Customer</a>
+                        <a th:href="@{/applications/new}" class="btn btn-primary btn-sm">New Loan Application</a>
+                        <a th:href="@{/applications}" class="btn btn-secondary btn-sm">View All</a>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">App Number</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Product</th>
+                            <th scope="col">Amount (Rs.)</th>
+                            <th scope="col">EMI (Rs.)</th>
+                            <th scope="col">FOIR (%)</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(recentApplications)}">
+                            <td colspan="9" class="muted">No loan applications found in MySQL.</td>
+                        </tr>
+                        <tr th:each="app : ${recentApplications}">
+                            <td th:text="${app.applicationId}">1</td>
+                            <td th:text="${app.applicationNumber}">APP-001</td>
+                            <td th:text="${customerNames[app.customerId] != null ? customerNames[app.customerId] : ('Customer #' + app.customerId)}">Name</td>
+                            <td th:text="${app.product}">PERSONAL</td>
+                            <td th:text="${app.requestedAmount}">200000.00</td>
+                            <td th:text="${app.proposedEmi != null ? app.proposedEmi : '-'}">-</td>
+                            <td th:text="${app.foirPercentage != null ? app.foirPercentage + '%' : '-'}">-</td>
+                            <td>
+                                <span class="badge" th:classappend="' badge-' + ${app.applicationStatus}" th:text="${app.applicationStatus}">DRAFT</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/applications/{id}(id=${app.applicationId})}" class="btn btn-secondary btn-sm">Details</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

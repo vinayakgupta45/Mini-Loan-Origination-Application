@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Application Details')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Application Details: ' + ${app.applicationNumber})}"></header>
+
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title" th:text="${app.applicationNumber + ' (' + app.product + ' Loan)'}">APP-001</h3>
+                        <span class="muted" th:text="${'Branch: ' + app.branchCode + ' - ' + app.branchName}">Branch</span>
+                    </div>
+                    <div class="form-actions" style="margin-top:0">
+                        <span class="badge" th:classappend="' badge-' + ${app.applicationStatus}" th:text="${app.applicationStatus}">DRAFT</span>
+                        <a th:href="@{/applications/{id}/form(id=${app.applicationId})}" class="btn btn-secondary btn-sm">Download TXT Form</a>
+                        <a th:href="@{/applications}" class="btn btn-secondary btn-sm">Back to List</a>
+                    </div>
+                </div>
+
+                <div class="detail-grid">
+                    <div>
+                        <div class="detail-item-label">Customer</div>
+                        <div class="detail-item-value" th:text="${customer.customerName + ' (ID: ' + customer.customerId + ')'}">Name</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">DOB / Age / Mobile</div>
+                        <div class="detail-item-value" th:text="${customer.dateOfBirth + ' (' + customerAge + ' yrs) | ' + customer.mobileNumber}">1995-04-12</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Requested Amount</div>
+                        <div class="detail-item-value" th:text="${'Rs. ' + app.requestedAmount}">Rs. 200000.00</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Tenure / Interest Rate</div>
+                        <div class="detail-item-value" th:text="${app.tenureMonths + ' months @ ' + app.annualInterestRate + '% p.a.'}">36 months @ 12.00%</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Monthly Net Income</div>
+                        <div class="detail-item-value" th:text="${'Rs. ' + app.monthlyNetIncome}">Rs. 50000.00</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Existing Obligations</div>
+                        <div class="detail-item-value" th:text="${'Rs. ' + app.existingMonthlyObligations}">Rs. 5000.00</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Proposed Monthly EMI</div>
+                        <div class="detail-item-value" th:text="${app.proposedEmi != null ? 'Rs. ' + app.proposedEmi : 'Pending submission'}">Pending submission</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">FOIR Percentage (Max 50%)</div>
+                        <div class="detail-item-value" th:text="${app.foirPercentage != null ? app.foirPercentage + '%' : 'Pending submission'}">Pending submission</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Eligibility & Reviewer Decision -->
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Eligibility &amp; Credit Decision</h3>
+                </div>
+                <div class="detail-grid">
+                    <div>
+                        <div class="detail-item-label">Eligibility Result</div>
+                        <div class="detail-item-value" th:text="${app.eligibilityResult != null ? app.eligibilityResult : 'Not evaluated yet'}">-</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Submission Date</div>
+                        <div class="detail-item-value" th:text="${app.submissionDate != null ? #temporals.format(app.submissionDate, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Reviewer Code / Name</div>
+                        <div class="detail-item-value" th:text="${app.reviewerCode != null ? app.reviewerCode : (app.reviewerName != null ? app.reviewerName : '-')}">-</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Decision Date</div>
+                        <div class="detail-item-value" th:text="${app.reviewedDate != null ? #temporals.format(app.reviewedDate, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                    </div>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(failedRules)}" class="alert alert-error" style="margin-top: 1rem; margin-bottom: 0;">
+                    <strong>Failed Eligibility Rules:</strong>
+                    <ul style="margin: 0.4rem 0 0 1.2rem;">
+                        <li th:each="rule : ${failedRules}" th:text="${rule}">Rule failed</li>
+                    </ul>
+                </div>
+
+                <div th:if="${app.eligibilityResult == 'ELIGIBLE'}" class="alert alert-success" style="margin-top: 1rem; margin-bottom: 0;" th:text="${app.eligibilityReasons}">
+                    All eligibility criteria passed.
+                </div>
+
+                <p th:if="${app.decisionReason != null}" style="margin-top: 0.9rem; margin-bottom: 0;">
+                    <strong>Decision Reason:</strong> <span th:text="${app.decisionReason}">Reason</span>
+                </p>
+            </section>
+
+            <!-- Edit & Submit available ONLY while status is DRAFT -->
+            <section th:if="${app.applicationStatus.editable}" class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Edit DRAFT Financial Details or Submit</h3>
+                    <span class="muted" th:text="${'Allowed range: Rs. ' + productRule.minAmount + ' - Rs. ' + productRule.maxAmount + ', ' + productRule.minTenureMonths + '-' + productRule.maxTenureMonths + ' months, Min Income Rs. ' + productRule.minMonthlyNetIncome}">Rules</span>
+                </div>
+
+                <form th:action="@{/applications/{id}/edit(id=${app.applicationId})}" method="post">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="editAmount">Requested Amount (Rs.)</label>
+                            <input id="editAmount" name="requestedAmount" type="number" step="0.01" min="1" required th:value="${app.requestedAmount}">
+                        </div>
+                        <div class="form-group">
+                            <label for="editTenure">Tenure (Months)</label>
+                            <input id="editTenure" name="tenureMonths" type="number" min="1" required th:value="${app.tenureMonths}">
+                        </div>
+                        <div class="form-group">
+                            <label for="editIncome">Monthly Net Income (Rs.)</label>
+                            <input id="editIncome" name="monthlyNetIncome" type="number" step="0.01" min="1" required th:value="${app.monthlyNetIncome}">
+                        </div>
+                        <div class="form-group">
+                            <label for="editObligations">Existing Monthly Obligations (Rs.)</label>
+                            <input id="editObligations" name="existingMonthlyObligations" type="number" step="0.01" min="0" required th:value="${app.existingMonthlyObligations}">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save DRAFT Changes</button>
+                    </div>
+                </form>
+
+                <form th:action="@{/applications/{id}/submit(id=${app.applicationId})}" method="post" style="margin-top: 1rem;">
+                    <button type="submit" class="btn btn-success">Submit Loan Application (Calculate EMI, FOIR &amp; Eligibility)</button>
+                </form>
+            </section>
+
+            <section th:if="${!app.applicationStatus.editable}" class="alert alert-info">
+                Financial details are locked because this application is no longer in <strong>DRAFT</strong> status.
+            </section>
+
+            <!-- Disbursement Info -->
+            <section th:if="${disbursement != null}" class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Disbursement Details</h3>
+                </div>
+                <div class="detail-grid">
+                    <div>
+                        <div class="detail-item-label">Disbursement Reference</div>
+                        <div class="detail-item-value" th:text="${disbursement.disbursementReference}">DISB-001</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Disbursed Amount</div>
+                        <div class="detail-item-value" th:text="${'Rs. ' + disbursement.disbursedAmount}">Rs. 200000.00</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Account / IFSC</div>
+                        <div class="detail-item-value" th:text="${disbursement.accountNumber + ' / ' + disbursement.ifscCode}">123 / IFSC</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Disbursed Date</div>
+                        <div class="detail-item-value" th:text="${disbursement.disbursedDate != null ? #temporals.format(disbursement.disbursedDate, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Core Banking Info -->
+            <section th:if="${coreRecord != null}" class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Core Banking Synchronization</h3>
+                    <span class="badge" th:classappend="' badge-' + ${coreRecord.pushStatus}" th:text="${coreRecord.pushStatus}">SUCCESS</span>
+                </div>
+                <div class="detail-grid">
+                    <div>
+                        <div class="detail-item-label">Loan Account Number</div>
+                        <div class="detail-item-value" th:text="${coreRecord.loanAccountNumber}">LN-001</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Retry Count</div>
+                        <div class="detail-item-value" th:text="${coreRecord.retryCount}">1</div>
+                    </div>
+                    <div>
+                        <div class="detail-item-label">Synced At</div>
+                        <div class="detail-item-value" th:text="${coreRecord.syncedAt != null ? #temporals.format(coreRecord.syncedAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Application History -->
+            <section class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Application Audit History</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Old Status</th>
+                            <th scope="col">New Status</th>
+                            <th scope="col">Action Date</th>
+                            <th scope="col">Action By</th>
+                            <th scope="col">Remarks</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(historyList)}">
+                            <td colspan="7" class="muted">No history records found.</td>
+                        </tr>
+                        <tr th:each="h : ${historyList}">
+                            <td th:text="${h.historyId}">1</td>
+                            <td th:text="${h.action}">CREATED</td>
+                            <td th:text="${h.oldStatus != null ? h.oldStatus : '-'}">-</td>
+                            <td>
+                                <span class="badge" th:classappend="' badge-' + ${h.newStatus}" th:text="${h.newStatus}">DRAFT</span>
+                            </td>
+                            <td th:text="${h.actionDate != null ? #temporals.format(h.actionDate, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                            <td th:text="${h.actionBy}">CONSOLE_USER</td>
+                            <td th:text="${h.remarks}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
