@@ -8,7 +8,8 @@ public enum ApplicationStatus {
     UNDER_REVIEW,
     APPROVED,
     REJECTED,
-    DISBURSED;
+    DISBURSED,
+    EXIT;
 
     /**
      * Active statuses prevent creating another application for the same customer and product.

@@ -2,6 +2,8 @@ target/
 *.log
 .env
 db.local.properties
+generated-forms/
+exports/
 .idea/
 .vscode/
 *.iml

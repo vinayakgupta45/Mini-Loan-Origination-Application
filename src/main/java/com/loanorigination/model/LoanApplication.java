@@ -25,6 +25,7 @@ public class LoanApplication {
     private ApplicationStatus applicationStatus;
     private LocalDateTime createdDate;
     private LocalDateTime submissionDate;
+    private String reviewerCode;
     private String reviewerName;
     private LocalDateTime reviewedDate;
     private String decisionReason;
@@ -174,6 +175,14 @@ public class LoanApplication {
 
     public void setSubmissionDate(LocalDateTime submissionDate) {
         this.submissionDate = submissionDate;
+    }
+
+    public String getReviewerCode() {
+        return reviewerCode;
+    }
+
+    public void setReviewerCode(String reviewerCode) {
+        this.reviewerCode = reviewerCode;
     }
 
     public String getReviewerName() {

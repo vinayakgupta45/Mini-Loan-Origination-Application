@@ -2,10 +2,13 @@ package com.loanorigination.dao;
 
 import com.loanorigination.config.DatabaseConfig;
 import com.loanorigination.model.ApplicationStatus;
+import com.loanorigination.model.Customer;
 import com.loanorigination.model.LoanApplication;
 import com.loanorigination.model.LoanProduct;
+import com.loanorigination.model.PendingReviewDto;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,7 +28,7 @@ public class LoanApplicationDao {
             "SELECT application_id, application_number, customer_id, product, branch_code, branch_name, "
             + "requested_amount, tenure_months, monthly_net_income, existing_monthly_obligations, "
             + "annual_interest_rate, proposed_emi, foir_percentage, eligibility_result, eligibility_reasons, "
-            + "application_status, created_date, submission_date, reviewer_name, reviewed_date, decision_reason "
+            + "application_status, created_date, submission_date, reviewer_code, reviewer_name, reviewed_date, decision_reason "
             + "FROM LOAN_APPLICATION ";
 
     public LoanApplication insert(Connection conn, LoanApplication app) throws SQLException {
@@ -211,6 +214,91 @@ public class LoanApplicationDao {
         return applications;
     }
 
+    public void updateReviewerDecision(Connection conn, LoanApplication app) throws SQLException {
+        String sql = "UPDATE LOAN_APPLICATION SET "
+                + "application_status = ?, reviewer_code = ?, reviewer_name = ?, reviewed_date = ?, decision_reason = ? "
+                + "WHERE application_id = ? AND application_status = 'UNDER_REVIEW'";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, app.getApplicationStatus().name());
+            ps.setString(2, app.getReviewerCode());
+            ps.setString(3, app.getReviewerName());
+            ps.setTimestamp(4, Timestamp.valueOf(app.getReviewedDate()));
+            ps.setString(5, app.getDecisionReason());
+            ps.setLong(6, app.getApplicationId());
+
+            int updatedRows = ps.executeUpdate();
+            if (updatedRows == 0) {
+                throw new SQLException("Reviewer decision failed: application not found or not in UNDER_REVIEW status.");
+            }
+        }
+    }
+
+    public void updateStatus(Connection conn,
+                             long applicationId,
+                             ApplicationStatus expectedOldStatus,
+                             ApplicationStatus newStatus) throws SQLException {
+        String sql = "UPDATE LOAN_APPLICATION SET application_status = ? "
+                + "WHERE application_id = ? AND application_status = ?";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newStatus.name());
+            ps.setLong(2, applicationId);
+            ps.setString(3, expectedOldStatus.name());
+
+            int updatedRows = ps.executeUpdate();
+            if (updatedRows == 0) {
+                throw new SQLException("Status transition failed: application " + applicationId
+                        + " is not in expected status " + expectedOldStatus);
+            }
+        }
+    }
+
+    /**
+     * Returns all UNDER_REVIEW applications joined with customer info and calendar days pending.
+     */
+    public List<PendingReviewDto> findPendingReviewsWithCustomer() throws SQLException {
+        String sql = "SELECT la.application_id, la.application_number, la.customer_id, la.product, "
+                + "la.branch_code, la.branch_name, la.requested_amount, la.tenure_months, "
+                + "la.monthly_net_income, la.existing_monthly_obligations, la.annual_interest_rate, "
+                + "la.proposed_emi, la.foir_percentage, la.eligibility_result, la.eligibility_reasons, "
+                + "la.application_status, la.created_date, la.submission_date, la.reviewer_code, "
+                + "la.reviewer_name, la.reviewed_date, la.decision_reason, "
+                + "c.customer_name, c.date_of_birth, c.mobile_number, c.created_at AS cust_created_at, "
+                + "DATEDIFF(CURDATE(), DATE(COALESCE(la.submission_date, la.created_date))) AS days_pending "
+                + "FROM LOAN_APPLICATION la "
+                + "JOIN CUSTOMER c ON la.customer_id = c.customer_id "
+                + "WHERE la.application_status = 'UNDER_REVIEW' "
+                + "ORDER BY COALESCE(la.submission_date, la.created_date) ASC, la.application_id ASC";
+
+        List<PendingReviewDto> results = new ArrayList<>();
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                LoanApplication app = mapRow(rs);
+                Customer customer = new Customer();
+                customer.setCustomerId(app.getCustomerId());
+                customer.setCustomerName(rs.getString("customer_name"));
+                Date dob = rs.getDate("date_of_birth");
+                if (dob != null) {
+                    customer.setDateOfBirth(dob.toLocalDate());
+                }
+                customer.setMobileNumber(rs.getString("mobile_number"));
+                Timestamp custCreated = rs.getTimestamp("cust_created_at");
+                if (custCreated != null) {
+                    customer.setCreatedAt(custCreated.toLocalDateTime());
+                }
+
+                long daysPending = Math.max(0L, rs.getLong("days_pending"));
+                boolean overdue = daysPending > 2;
+                results.add(new PendingReviewDto(app, customer, daysPending, overdue));
+            }
+        }
+        return results;
+    }
+
     @FunctionalInterface
     private interface StatementBinder {
         void bind(PreparedStatement ps) throws SQLException;
@@ -259,6 +347,7 @@ public class LoanApplicationDao {
         if (submitted != null) {
             app.setSubmissionDate(submitted.toLocalDateTime());
         }
+        app.setReviewerCode(rs.getString("reviewer_code"));
         app.setReviewerName(rs.getString("reviewer_name"));
         Timestamp reviewed = rs.getTimestamp("reviewed_date");
         if (reviewed != null) {
