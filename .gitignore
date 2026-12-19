@@ -1,0 +1,7 @@
+target/
+*.log
+.env
+db.local.properties
+.idea/
+.vscode/
+*.iml
